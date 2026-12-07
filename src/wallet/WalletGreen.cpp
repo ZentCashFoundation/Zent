@@ -3997,8 +3997,14 @@ namespace CryptoNote
             throw std::runtime_error("You must have at least one address");
         }
 
+        /* From block version 7 (blocks after UPGRADE_HEIGHT_V7) fusion transactions can be larger.
+           Wait one more block so the node is sure to accept the transaction. */
+        const size_t maxFusionTxSize = height > CryptoNote::parameters::UPGRADE_HEIGHT_V7 + 1
+                                           ? CryptoNote::parameters::FUSION_TX_MAX_SIZE_V2
+                                           : m_currency.fusionTxMaxSize();
+
         size_t estimatedFusionInputsCount =
-            Utilities::getApproximateMaximumInputCount(m_currency.fusionTxMaxSize(), MAX_FUSION_OUTPUT_COUNT, mixin);
+            Utilities::getApproximateMaximumInputCount(maxFusionTxSize, MAX_FUSION_OUTPUT_COUNT, mixin);
         if (estimatedFusionInputsCount < m_currency.fusionTxMinInputCount())
         {
             m_logger(ERROR, BRIGHT_RED) << "Fusion transaction mixin is too big " << mixin;
@@ -4058,7 +4064,7 @@ namespace CryptoNote
             transactionSize = getTransactionSize(*fusionTransaction);
 
             ++round;
-        } while (transactionSize > m_currency.fusionTxMaxSize()
+        } while (transactionSize > maxFusionTxSize
                  && fusionInputs.size() >= m_currency.fusionTxMinInputCount());
 
         if (fusionInputs.size() < m_currency.fusionTxMinInputCount())
@@ -4596,6 +4602,13 @@ namespace CryptoNote
     size_t WalletGreen::getMaxTxSize()
     {
         uint32_t currentHeight = m_node.getLastKnownBlockHeight();
+
+        /* From block version 7 (blocks after UPGRADE_HEIGHT_V7) a single transaction can use
+           (almost) a whole MAX_BLOCK_SIZE_V2 block. */
+        if (currentHeight > CryptoNote::parameters::UPGRADE_HEIGHT_V7)
+        {
+            return CryptoNote::parameters::MAX_TX_SIZE_V2;
+        }
 
         size_t growth = (currentHeight * CryptoNote::parameters::MAX_BLOCK_SIZE_GROWTH_SPEED_NUMERATOR) /
 

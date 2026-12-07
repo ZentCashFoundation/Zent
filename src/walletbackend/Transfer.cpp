@@ -175,8 +175,15 @@ namespace SendTransaction
 
             const uint64_t txSize = toBinaryArray(tx).size();
 
+            /* From block version 7 (blocks after UPGRADE_HEIGHT_V7) fusion transactions can be larger.
+               networkBlockCount is top block + 1, so wait one more block for the node to accept it. */
+            const uint64_t maxFusionTxSize =
+                daemon->networkBlockCount() > CryptoNote::parameters::UPGRADE_HEIGHT_V7 + 1
+                    ? CryptoNote::parameters::FUSION_TX_MAX_SIZE_V2
+                    : CryptoNote::parameters::FUSION_TX_MAX_SIZE;
+
             /* Transaction is too large, remove an input and try again */
-            if (txSize > CryptoNote::parameters::FUSION_TX_MAX_SIZE)
+            if (txSize > maxFusionTxSize)
             {
                 /* Reduce the amount we're sending */
                 foundMoney -= ourInputs.back().input.amount;

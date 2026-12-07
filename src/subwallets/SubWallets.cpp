@@ -595,10 +595,16 @@ std::tuple<std::vector<WalletTypes::TxInputAndOwner>, uint64_t, uint64_t> SubWal
         availableInputs.insert(availableInputs.end(), moreInputs.begin(), moreInputs.end());
     }
 
+    /* From block version 7 (blocks after UPGRADE_HEIGHT_V7) fusion transactions can be larger.
+       height is top block + 1, so wait one more block for the node to accept it. */
+    const uint64_t maxFusionTxSize = height > CryptoNote::parameters::UPGRADE_HEIGHT_V7 + 1
+                                         ? CryptoNote::parameters::FUSION_TX_MAX_SIZE_V2
+                                         : CryptoNote::parameters::FUSION_TX_MAX_SIZE;
+
     /* Get an approximation of the max amount of inputs we can include in this
        transaction */
     uint64_t maxInputsToTake = Utilities::getApproximateMaximumInputCount(
-        CryptoNote::parameters::FUSION_TX_MAX_SIZE, CryptoNote::parameters::FUSION_TX_MIN_IN_OUT_COUNT_RATIO, mixin);
+        maxFusionTxSize, CryptoNote::parameters::FUSION_TX_MIN_IN_OUT_COUNT_RATIO, mixin);
 
     /* Shuffle the inputs */
     std::shuffle(availableInputs.begin(), availableInputs.end(), std::random_device {});

@@ -83,6 +83,17 @@ namespace CryptoNote
 
         const size_t CRYPTONOTE_COINBASE_BLOB_RESERVED_SIZE = 600;
 
+        /* Block size V2: from block version 7 (UPGRADE_HEIGHT_V7) blocks can be up to
+           MAX_BLOCK_SIZE_V2 bytes with no reward penalty, and a single transaction can
+           use (almost) a whole block. */
+        const size_t MAX_BLOCK_SIZE_V2 = 10'000'000; // 10 MB
+
+        /* Full reward zone equal to the max block size, so there is no penalty up to 10 MB */
+        const size_t CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V3 = MAX_BLOCK_SIZE_V2;
+
+        /* Max size of a single transaction from block version 7 */
+        const size_t MAX_TX_SIZE_V2 = MAX_BLOCK_SIZE_V2 - CRYPTONOTE_COINBASE_BLOB_RESERVED_SIZE;
+
         const size_t CRYPTONOTE_DISPLAY_DECIMAL_POINT = 2;
 
         const uint64_t MINIMUM_FEE = UINT64_C(10);
@@ -221,6 +232,9 @@ namespace CryptoNote
 
         const size_t FUSION_TX_MAX_SIZE = CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_CURRENT * 30 / 100;
 
+        /* Max size of a fusion transaction from block version 7: same 30% ratio, applied to MAX_BLOCK_SIZE_V2 */
+        const size_t FUSION_TX_MAX_SIZE_V2 = MAX_BLOCK_SIZE_V2 * 30 / 100;
+
         const size_t FUSION_TX_MIN_INPUT_COUNT = 12;
 
         const size_t FUSION_TX_MIN_IN_OUT_COUNT_RATIO = 4;
@@ -245,7 +259,11 @@ namespace CryptoNote
 
         const uint32_t UPGRADE_HEIGHT_V6 = 1800000; // Upgrade height for Chukwa switch.
 
-        const uint32_t UPGRADE_HEIGHT_CURRENT = UPGRADE_HEIGHT_V6;
+        /* Blocks with version 7 start AFTER this height, so the first v7 block is 4000000.
+           Version 7 enables 10 MB blocks, no reward penalty and larger max tx size. */
+        const uint32_t UPGRADE_HEIGHT_V7 = 3499999;
+
+        const uint32_t UPGRADE_HEIGHT_CURRENT = UPGRADE_HEIGHT_V7;
 
         const unsigned UPGRADE_VOTING_THRESHOLD = 90; // percent
         const uint32_t UPGRADE_VOTING_WINDOW = EXPECTED_NUMBER_OF_BLOCKS_PER_DAY; // blocks
@@ -272,12 +290,13 @@ namespace CryptoNote
             2200000, // 14 - Minimum Fee Per Byte, Normal TX Max Output Count
             2400000, // 15 -  Free Space 
             2600000, // 16 -  Free Space
-            28000000, // 17 -  Coinbase Transaction Output Claiming
-            30000000, // 18 -  Free Space
+            3500000,  // 17 -  Upgrade Height V7 (first v7 block; 10 MB blocks, no reward penalty, larger max tx)
+            28000000, // 18 -  Coinbase Transaction Output Claiming
+            30000000, // 19 -  Free Space
         };
 
         /* MAKE SURE TO UPDATE THIS VALUE WITH EVERY MAJOR RELEASE BEFORE A FORK */
-        const uint64_t SOFTWARE_SUPPORTED_FORK_INDEX = 17;
+        const uint64_t SOFTWARE_SUPPORTED_FORK_INDEX = 18;
 
         const uint64_t FORK_HEIGHTS_SIZE = sizeof(FORK_HEIGHTS) / sizeof(*FORK_HEIGHTS);
 
@@ -319,6 +338,7 @@ namespace CryptoNote
     const uint8_t BLOCK_MAJOR_VERSION_4 = 4; /* UPGRADE_HEIGHT_V4 */
     const uint8_t BLOCK_MAJOR_VERSION_5 = 5; /* UPGRADE_HEIGHT_V5 */
     const uint8_t BLOCK_MAJOR_VERSION_6 = 6; /* UPGRADE_HEIGHT_V6 */
+    const uint8_t BLOCK_MAJOR_VERSION_7 = 7; /* UPGRADE_HEIGHT_V7 */
 
     const uint8_t BLOCK_MINOR_VERSION_0 = 0;
 
@@ -331,7 +351,8 @@ namespace CryptoNote
             {BLOCK_MAJOR_VERSION_3, Crypto::cn_slow_hash_v0}, /* UPGRADE_HEIGHT_V3 */
             {BLOCK_MAJOR_VERSION_4, Crypto::cn_lite_slow_hash_v1}, /* UPGRADE_HEIGHT_V4 */
             {BLOCK_MAJOR_VERSION_5, Crypto::cn_turtle_lite_slow_hash_v2}, /* UPGRADE_HEIGHT_V5 */
-            {BLOCK_MAJOR_VERSION_6, Crypto::chukwa_slow_hash_v1} /* UPGRADE_HEIGHT_V6 */
+            {BLOCK_MAJOR_VERSION_6, Crypto::chukwa_slow_hash_v1}, /* UPGRADE_HEIGHT_V6 */
+            {BLOCK_MAJOR_VERSION_7, Crypto::chukwa_slow_hash_v1} /* UPGRADE_HEIGHT_V7 */
     };
 
     const size_t BLOCKS_IDS_SYNCHRONIZING_DEFAULT_COUNT = 10000; // by default, blocks ids count in synchronizing
@@ -350,9 +371,9 @@ namespace CryptoNote
 
     // P2P Network Configuration Section - This defines our current P2P network version
     // and the minimum version for communication between nodes
-    const uint8_t P2P_CURRENT_VERSION = 14;
+    const uint8_t P2P_CURRENT_VERSION = 15;
 
-    const uint8_t P2P_MINIMUM_VERSION = 13;
+    const uint8_t P2P_MINIMUM_VERSION = 14;
 
     // This defines the minimum P2P version required for lite blocks propogation
     const uint8_t P2P_LITE_BLOCKS_PROPOGATION_VERSION = 4;
@@ -394,8 +415,6 @@ namespace CryptoNote
         {0xc6, 0x1c, 0x4d, 0x6c, 0xcc, 0x12, 0x42, 0x9c, 0x33, 0xd6, 0x35, 0xa5, 0xee, 0xc1, 0x43, 0xd8}};
 
     const char *const SEED_NODES[] = {
-        "138.124.183.11:21688", // USA
- 	    "185.74.222.212:21688", // Hong Kong
         "seedpro1.zent.cash:21688", // seedpro1.zent.cash
         "seedpro2.zent.cash:21688", // seedpro2.zent.cash
         "seedpro3.zent.cash:21688", // seedpro3.zent.cash

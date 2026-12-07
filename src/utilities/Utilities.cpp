@@ -93,6 +93,14 @@ namespace Utilities
     */
     uint64_t getMaxTxSize(const uint64_t currentHeight)
     {
+        /* From block version 7 (blocks after UPGRADE_HEIGHT_V7) a single transaction can use
+           (almost) a whole MAX_BLOCK_SIZE_V2 block. The node enforces this constant after the
+           upgrade, so there is no median to take into account. */
+        if (currentHeight > CryptoNote::parameters::UPGRADE_HEIGHT_V7)
+        {
+            return CryptoNote::parameters::MAX_TX_SIZE_V2;
+        }
+
         const uint64_t numerator = currentHeight * CryptoNote::parameters::MAX_BLOCK_SIZE_GROWTH_SPEED_NUMERATOR;
         const uint64_t denominator = CryptoNote::parameters::MAX_BLOCK_SIZE_GROWTH_SPEED_DENOMINATOR;
 

@@ -137,6 +137,11 @@ namespace CryptoNote
 
     size_t Currency::blockGrantedFullRewardZoneByBlockVersion(uint8_t blockMajorVersion) const
     {
+        if (blockMajorVersion >= BLOCK_MAJOR_VERSION_7)
+        {
+            return CryptoNote::parameters::CRYPTONOTE_BLOCK_GRANTED_FULL_REWARD_ZONE_V3;
+        }
+
         if (blockMajorVersion >= BLOCK_MAJOR_VERSION_3)
         {
             return m_blockGrantedFullRewardZone;
@@ -173,6 +178,10 @@ namespace CryptoNote
         {
             return m_upgradeHeightV6;
         }
+        else if (majorVersion == BLOCK_MAJOR_VERSION_7)
+        {
+            return m_upgradeHeightV7;
+        }
         else
         {
             return static_cast<uint32_t>(-1);
@@ -195,10 +204,17 @@ namespace CryptoNote
 
         size_t blockGrantedFullRewardZone = blockGrantedFullRewardZoneByBlockVersion(blockMajorVersion);
         medianSize = std::max(medianSize, blockGrantedFullRewardZone);
-        if (currentBlockSize > UINT64_C(2) * medianSize)
+        /* From block version 7 the reward zone is MAX_BLOCK_SIZE_V2, so there is no penalty
+           up to that size, and the hard limit is MAX_BLOCK_SIZE_V2 */
+        const uint64_t maxAllowedSize =
+            blockMajorVersion >= BLOCK_MAJOR_VERSION_7
+                ? CryptoNote::parameters::MAX_BLOCK_SIZE_V2
+                : UINT64_C(2) * medianSize;
+
+        if (currentBlockSize > maxAllowedSize)
         {
             logger(TRACE) << "Block cumulative size is too big: " << currentBlockSize << ", expected less than "
-                          << 2 * medianSize;
+                          << maxAllowedSize;
             return false;
         }
 
@@ -214,6 +230,12 @@ namespace CryptoNote
 
     size_t Currency::maxBlockCumulativeSize(uint64_t height) const
     {
+        /* Blocks with version 7 start after m_upgradeHeightV7 (see UpgradeManager) */
+        if (height > m_upgradeHeightV7)
+        {
+            return CryptoNote::parameters::MAX_BLOCK_SIZE_V2;
+        }
+
         assert(height <= std::numeric_limits<uint64_t>::max() / m_maxBlockSizeGrowthSpeedNumerator);
         size_t maxSize = static_cast<size_t>(
             m_maxBlockSizeInitial
@@ -353,7 +375,11 @@ namespace CryptoNote
         size_t size,
         uint32_t height) const
     {
-        if (size > fusionTxMaxSize())
+        /* Blocks with version 7 start after m_upgradeHeightV7 (see UpgradeManager) */
+        const size_t maxFusionTxSize =
+            height > m_upgradeHeightV7 ? CryptoNote::parameters::FUSION_TX_MAX_SIZE_V2 : fusionTxMaxSize();
+
+        if (size > maxFusionTxSize)
         {
             return false;
         }
@@ -808,6 +834,7 @@ namespace CryptoNote
         m_upgradeHeightV4(currency.m_upgradeHeightV4),
         m_upgradeHeightV5(currency.m_upgradeHeightV5),
         m_upgradeHeightV6(currency.m_upgradeHeightV6),
+        m_upgradeHeightV7(currency.m_upgradeHeightV7),
         m_upgradeVotingThreshold(currency.m_upgradeVotingThreshold),
         m_upgradeVotingWindow(currency.m_upgradeVotingWindow),
         m_upgradeWindow(currency.m_upgradeWindow),
@@ -875,6 +902,7 @@ namespace CryptoNote
         upgradeHeightV4(parameters::UPGRADE_HEIGHT_V4);
         upgradeHeightV5(parameters::UPGRADE_HEIGHT_V5);
         upgradeHeightV6(parameters::UPGRADE_HEIGHT_V6);
+        upgradeHeightV7(parameters::UPGRADE_HEIGHT_V7);
         upgradeVotingThreshold(parameters::UPGRADE_VOTING_THRESHOLD);
         upgradeVotingWindow(parameters::UPGRADE_VOTING_WINDOW);
         upgradeWindow(parameters::UPGRADE_WINDOW);
